@@ -127,6 +127,19 @@ def findings(res: Path, out: Path) -> None:
         f"| {r.sensor} | {p(r.signal_share)} | {p(r.fail_rate_when_signal)} | {p(r.fail_rate_when_quiet)} | "
         f"{'n/a' if pd.isna(r.lift) else f'{r.lift:.1f}x'} |" for r in spc.itertuples())
     top = ", ".join(imp.head(5)["sensor"])
+    lifts = spc["lift"].dropna()
+    strong = spc[(spc["lift"] >= 2) & (spc["signal_lots"] >= 5)]["sensor"].tolist()
+    if strong:
+        spc_heading = "Sensors to watch"
+        spc_verdict = (f"Charts for {', '.join(strong)} are worth adding to line monitoring: lots fail at least twice "
+                       "as often when they signal.")
+    else:
+        spc_heading = "Single-sensor control charts are not enough"
+        med = f"{lifts.median():.1f}x" if len(lifts) else "n/a"
+        spc_verdict = ("None of the top sensors works as a stand-alone alarm: the failure-rate lift when a chart "
+                       f"signals is {med} at the median, and some sensors fail *less* often when they signal. "
+                       "What signal there is comes from combinations of sensors, which a multivariate model can "
+                       "use and one-at-a-time charts cannot.")
 
     text = f"""# Findings
 
@@ -162,10 +175,13 @@ Feature screening (fitted inside each training fold): {sc['sensors_in']} sensors
 |---:|---:|---:|---:|---:|
 {sens_md}
 
-## Sensors to watch
+## {spc_heading}
 
-Most important on test lots: {top}.
-Control charts use limits from early passing lots, then watch every later lot.
+Most important to the model on test lots: {top}.
+Each was put on an I-MR control chart (limits from early passing lots, Nelson rules 1 and 2) to see whether
+quality could watch it on its own.
+
+{spc_verdict}
 
 | Sensor | Lots signalling | Fail rate when signalling | Fail rate otherwise | Lift |
 |---|---:|---:|---:|---:|
@@ -174,7 +190,8 @@ Control charts use limits from early passing lots, then watch every later lot.
 ## Limits
 
 - SECOM sensors are anonymised, so the analysis says *which* signals matter, not what they measure.
-- {fails} failures in the test period is a small sample; the CV standard deviations show how much results move.
+- {fails} failures in the test period is a small sample, and CV PR-AUC varies a lot between folds, so treat the
+  lift over no model as directional rather than precise.
 - The cost ratio is an assumption. The table above shows the decision at five values.
 """
     out.parent.mkdir(parents=True, exist_ok=True)
