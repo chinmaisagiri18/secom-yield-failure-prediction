@@ -1,5 +1,7 @@
 # SECOM production yield: which lots will fail, and which sensors to watch
 
+**Live dashboard:** [Tableau Public](https://public.tableau.com/views/SECOM_Yield/SECOMYieldDashboard)
+
 A semiconductor fab records 590 process sensors for every production lot, and about 7% of lots fail final test.
 This project asks the questions a quality team would ask about that data:
 
