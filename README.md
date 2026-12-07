@@ -6,11 +6,18 @@ This project asks the questions a quality team would ask about that data:
 1. **Can process data flag a failing lot before final test?** And is it worth acting on, given that inspection costs money?
 2. **Which sensors carry the signal**, and how would quality monitor them on the line?
 
-> **Status:** code, tests and CI run on a synthetic fixture. The run on the real UCI SECOM data and its findings are pending.
+> **Status:** run on the real UCI SECOM data (1,567 lots, 590 sensors, 6.6% failing). CI runs the same code on a synthetic fixture.
 
 ## Findings
 
-_Pending the real-data run. See [`docs/findings.md`](docs/findings.md)._
+- **A random forest ranked best** in time-ordered cross-validation (PR-AUC 0.15 ± 0.11, against 0.06 with no model).
+  On the held-out most recent 313 lots it scored PR-AUC 0.13 against 0.05.
+- **It's useful as a decision tool, not a production model.** Inspecting the riskiest 10% of lots catches 24% of
+  failures (10% at random). At a 20:1 cost ratio, the policy chosen on earlier lots (inspect the riskiest 43%)
+  caught 11 of 17 failures and cost 19% less than the better of inspect-all or inspect-none.
+- **No single sensor works as an alarm.** The control charts for the model's top sensors show failure-rate lifts
+  of about 0.2x to 1.4x when they signal. What signal there is comes from combinations of sensors.
+- Results vary a lot between CV folds, so treat the lift as directional. `make report` writes `docs/findings.md`.
 
 ## Approach
 
